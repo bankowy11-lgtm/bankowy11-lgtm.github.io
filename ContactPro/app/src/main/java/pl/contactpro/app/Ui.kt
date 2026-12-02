@@ -313,9 +313,32 @@ internal fun safeStart(context: Context, intent: Intent) {
     }
 }
 
+object DirectCall {
+    fun enabled(context: Context) =
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("direct_call", true)
+
+    fun setEnabled(context: Context, on: Boolean) {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean("direct_call", on).apply()
+    }
+
+    fun permitted(context: Context) = androidx.core.content.ContextCompat.checkSelfPermission(
+        context, android.Manifest.permission.CALL_PHONE
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+}
+
+/** Dzwoni od razu (jedno dotknięcie), a bez zgody na połączenia – otwiera klawiaturę telefonu z numerem. */
 internal fun dial(context: Context, phone: String) {
     if (phone.isBlank()) return
-    safeStart(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(phone)}")))
+    val uri = Uri.parse("tel:${Uri.encode(phone)}")
+    if (DirectCall.enabled(context) && DirectCall.permitted(context)) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_CALL, uri))
+            return
+        } catch (_: Exception) {
+            // np. ograniczenia producenta – przechodzimy do zwykłego wybierania
+        }
+    }
+    safeStart(context, Intent(Intent.ACTION_DIAL, uri))
 }
 
 internal fun sms(context: Context, phone: String, body: String? = null) {

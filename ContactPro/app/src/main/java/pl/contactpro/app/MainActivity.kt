@@ -108,6 +108,7 @@ fun ContactProApp() {
     var lockRev by remember { mutableIntStateOf(0) }
     var stoppedAt by remember { mutableLongStateOf(0L) }
     var pinDialog by remember { mutableStateOf(false) }
+    var directCall by remember { mutableStateOf(DirectCall.enabled(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -165,8 +166,20 @@ fun ContactProApp() {
     ) { refreshPermissions() }
 
     fun requestContacts() = contactsPermission.launch(
-        arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)
+        arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS, Manifest.permission.CALL_PHONE)
     )
+    val callPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { ok -> if (!ok) toast(context, "Bez tej zgody numer otworzy się w klawiaturze telefonu") }
+
+    // Raz pytamy o zgodę na bezpośrednie dzwonienie (dla osób, które zainstalowały starszą wersję).
+    LaunchedEffect(canRead) {
+        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        if (canRead && directCall && !DirectCall.permitted(context) && !prefs.getBoolean("asked_call", false)) {
+            prefs.edit().putBoolean("asked_call", true).apply()
+            callPermission.launch(Manifest.permission.CALL_PHONE)
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/x-vcard")
@@ -451,7 +464,13 @@ fun ContactProApp() {
                                 lockRev++
                             }
                         },
-                        onChangePin = { pinDialog = true }
+                        onChangePin = { pinDialog = true },
+                        directCall = directCall,
+                        onDirectCall = { on ->
+                            directCall = on
+                            DirectCall.setEnabled(context, on)
+                            if (on && !DirectCall.permitted(context)) callPermission.launch(Manifest.permission.CALL_PHONE)
+                        }
                     )
                     }
                 }

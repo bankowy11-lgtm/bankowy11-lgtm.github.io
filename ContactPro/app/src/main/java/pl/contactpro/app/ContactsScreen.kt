@@ -314,6 +314,16 @@ private fun ContactRow(contact: ContactItem, subtitle: String?, onClick: () -> U
                 tint = if (contact.starred) Gold else Muted.copy(alpha = 0.6f)
             )
         }
+        if (contact.phone.isNotBlank()) {
+            val context = LocalContext.current
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(Green)
+                    .clickable { dial(context, contact.phone) },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Call, "Zadzwoń do ${contact.name}", tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+        }
     }
 }
 

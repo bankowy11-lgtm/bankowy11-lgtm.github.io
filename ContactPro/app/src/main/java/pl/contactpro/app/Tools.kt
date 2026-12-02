@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
@@ -42,7 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-const val APP_VERSION = "2.1"
+const val APP_VERSION = "2.2"
 
 enum class ToolPage { BLOCKING, BACKUP, DUPLICATES, MY_CARD, SETTINGS }
 
@@ -282,7 +283,9 @@ fun SettingsScreen(
     biometricAvailable: Boolean,
     onPinToggle: (Boolean) -> Unit,
     onBiometricToggle: (Boolean) -> Unit,
-    onChangePin: () -> Unit
+    onChangePin: () -> Unit,
+    directCall: Boolean,
+    onDirectCall: (Boolean) -> Unit
 ) {
     LazyColumn(
         Modifier.fillMaxSize().padding(padding),
@@ -290,6 +293,17 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { SubHeader("Ustawienia", null, onBack) }
+        item {
+            PanelCard {
+                SettingTitle(Icons.Default.Call, Green, "Dzwonienie")
+                Spacer(Modifier.height(4.dp))
+                SwitchRow(
+                    "Dzwoń od razu",
+                    "Jedno dotknięcie zielonej słuchawki – bez otwierania klawiatury telefonu",
+                    directCall, true, onDirectCall
+                )
+            }
+        }
         item {
             PanelCard {
                 SettingTitle(Icons.Default.Palette, Accent, "Motyw")
